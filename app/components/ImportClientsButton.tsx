@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  createClient,
+  getClients,
+} from "../services/clientService";
 import { useState } from "react";
 import * as XLSX from "xlsx";
 
@@ -125,108 +129,102 @@ export default function ImportClientsButton() {
     reader.readAsBinaryString(file);
   };
 
-  const importClients = () => {
-    const existingClients =
-      localStorage.getItem(
-        "reclient-clients"
+  const importClients = async () => {
+  const currentClients =
+    await getClients();
+
+  let importedCount = 0;
+  let duplicateCount = 0;
+  let emptyNameCount = 0;
+  let emptyPhoneCount = 0;
+  let invalidPhoneCount = 0;
+
+  const importedClients: Client[] = [];
+
+  excelData.forEach((row) => {
+    const name = mapping.name
+      ? String(
+          row[mapping.name] || ""
+        ).trim()
+      : "";
+
+    const rawPhone = mapping.phone
+      ? String(
+          row[mapping.phone] || ""
+        ).trim()
+      : "";
+
+    if (!name) {
+      emptyNameCount++;
+      return;
+    }
+
+    if (!rawPhone) {
+      emptyPhoneCount++;
+      return;
+    }
+
+    const cleanedPhone =
+  rawPhone.trim();
+
+if (!cleanedPhone) {
+  invalidPhoneCount++;
+  return;
+}
+    const duplicate =
+      currentClients.find(
+        (client) =>
+          client.phone ===
+          cleanedPhone
       );
 
-    const currentClients =
-      existingClients
-        ? JSON.parse(existingClients)
-        : [];
+    if (duplicate) {
+      duplicateCount++;
+      return;
+    }
 
-    let importedCount = 0;
-    let duplicateCount = 0;
-    let emptyNameCount = 0;
-    let emptyPhoneCount = 0;
-    let invalidPhoneCount = 0;
+    importedClients.push({
+      id:
+        Date.now() +
+        Math.random(),
 
-    const importedClients: Client[] = [];
+      name,
 
-    excelData.forEach((row) => {
-      const name = mapping.name
-        ? String(
-            row[mapping.name] || ""
-          ).trim()
-        : "";
+      phone: cleanedPhone,
 
-      const rawPhone = mapping.phone
-        ? String(
-            row[mapping.phone] || ""
-          ).trim()
-        : "";
+      lastOrder:
+        mapping.lastOrder
+          ? String(
+              row[
+                mapping.lastOrder
+              ] || ""
+            )
+          : "Новый клиент",
 
-      if (!name) {
-        emptyNameCount++;
-        return;
-      }
-
-      if (!rawPhone) {
-        emptyPhoneCount++;
-        return;
-      }
-
-      const cleanedPhone =
-        rawPhone.replace(/\D/g, "");
-
-      if (cleanedPhone.length < 10) {
-        invalidPhoneCount++;
-        return;
-      }
-
-      const duplicate =
-        currentClients.find(
-          (client: Client) =>
-            client.phone ===
-            cleanedPhone
-        );
-
-      if (duplicate) {
-        duplicateCount++;
-        return;
-      }
-
-      importedClients.push({
-        id:
-          Date.now() +
-          Math.random(),
-
-        name,
-
-        phone: cleanedPhone,
-
-        lastOrder:
-          mapping.lastOrder
-            ? String(
-                row[
-                  mapping.lastOrder
-                ] || ""
-              )
-            : "Новый клиент",
-
-        nextFollowUp:
-          mapping.nextFollowUp
-            ? String(
-                row[
-                  mapping.nextFollowUp
-                ] || ""
-              )
-            : "Через 14 дней",
-      });
-
-      importedCount++;
+      nextFollowUp:
+        mapping.nextFollowUp
+          ? String(
+              row[
+                mapping.nextFollowUp
+              ] || ""
+            )
+          : "Через 14 дней",
     });
 
-    const mergedClients = [
-      ...currentClients,
-      ...importedClients,
-    ];
+    importedCount++;
+  });
 
-    localStorage.setItem(
-      "reclient-clients",
-      JSON.stringify(mergedClients)
-    );
+  try {
+    for (const client of importedClients) {
+      await createClient({
+        name: client.name,
+        phone: client.phone,
+        last_order:
+          client.lastOrder,
+        next_follow_up:
+          client.nextFollowUp,
+      });
+    }
 
     alert(`
 Импорт завершён
@@ -245,7 +243,14 @@ export default function ImportClientsButton() {
     setShowModal(false);
 
     window.location.reload();
-  };
+  } catch (error) {
+    console.error(error);
+
+    alert(
+      "Ошибка импорта"
+    );
+  }
+};
 
   return (
     <>

@@ -1,62 +1,65 @@
 "use client";
 
+import * as XLSX from "xlsx";
+
+import { getClients } from "../services/clientService";
+
 export default function ExportClientsButton() {
-  const exportClients = () => {
-    const savedClients =
-      localStorage.getItem("reclient-clients");
+  const exportClients = async () => {
+    try {
+      const clients =
+        await getClients();
 
-    if (!savedClients) {
-      alert("Нет клиентов для экспорта");
-      return;
-    }
+      if (
+        !clients ||
+        clients.length === 0
+      ) {
+        alert(
+          "Нет клиентов для экспорта"
+        );
 
-    const clients = JSON.parse(savedClients);
-
-    const headers = [
-      "Имя",
-      "Телефон",
-      "Последний заказ",
-      "Следующее напоминание",
-    ];
-
-    const rows = clients.map(
-      (client: {
-        name: string;
-        phone: string;
-        lastOrder: string;
-        nextFollowUp: string;
-      }) => [
-        client.name,
-        client.phone,
-        client.lastOrder,
-        client.nextFollowUp,
-      ]
-    );
-
-    const csvContent = [
-      headers.join(";"),
-      ...rows.map((row: string[]) =>
-        row.join(";")
-      ),
-    ].join("\n");
-
-    const blob = new Blob(
-      ["\uFEFF" + csvContent],
-      {
-        type: "text/csv;charset=utf-8;",
+        return;
       }
-    );
 
-    const link =
-      document.createElement("a");
+      const data = clients.map(
+        (client) => ({
+          Имя: client.name,
+          Телефон:
+            client.phone,
+          "Последний заказ":
+            client.last_order ??
+            "-",
+          "Следующее напоминание":
+            client.next_follow_up ??
+            "-",
+        })
+      );
 
-    link.href =
-      URL.createObjectURL(blob);
+      const worksheet =
+        XLSX.utils.json_to_sheet(
+          data
+        );
 
-    link.download =
-      "reclient-clients.csv";
+      const workbook =
+        XLSX.utils.book_new();
 
-    link.click();
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "Клиенты"
+      );
+
+      XLSX.writeFile(
+        workbook,
+        "reclient-clients.xlsx"
+      );
+    } catch (error) {
+      console.error(error);
+
+      alert(
+        "Ошибка экспорта"
+      );
+    }
   };
 
   return (
@@ -64,7 +67,7 @@ export default function ExportClientsButton() {
       onClick={exportClients}
       className="bg-blue-500 text-white px-5 py-3 rounded-2xl hover:bg-blue-600 transition"
     >
-      ⬇ Скачать Excel
+      📥 Экспорт Excel
     </button>
   );
 }

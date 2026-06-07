@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Client } from "../types/client";
-import { getClients } from "../services/clientService";
+import { getFollowUps } from "../services/followupService";
+import { getProfile } from "../services/profileService";
+import { getWhatsappTemplate } from "../services/templateService";
 
 export default function FollowUpsPage() {
   const [clients, setClients] =
@@ -12,8 +14,8 @@ export default function FollowUpsPage() {
   const [loading, setLoading] =
     useState(true);
 
-  const [filter, setFilter] =
-    useState("all");
+  const [businessType, setBusinessType] =
+    useState("🏢 Другое");
 
   useEffect(() => {
     loadClients();
@@ -21,27 +23,25 @@ export default function FollowUpsPage() {
 
   const loadClients = async () => {
     try {
-      const data =
-        await getClients();
+      const [clientsData, profile] =
+        await Promise.all([
+          getFollowUps(),
+          getProfile(),
+        ]);
 
-      setClients(data);
+      setClients(clientsData);
+
+      if (profile?.business_type) {
+        setBusinessType(
+          profile.business_type
+        );
+      }
     } catch (error) {
       console.error(error);
     } finally {
       setLoading(false);
     }
   };
-
-  const filteredClients =
-    filter === "all"
-      ? clients
-      : clients.filter((client) =>
-          (
-            client.next_follow_up || ""
-          )
-            .toLowerCase()
-            .includes(filter)
-        );
 
   if (loading) {
     return (
@@ -53,7 +53,6 @@ export default function FollowUpsPage() {
 
   return (
     <main className="min-h-screen bg-[#FAFAF7] p-8">
-
       <div className="max-w-6xl mx-auto">
 
         <h1 className="text-4xl font-bold">
@@ -64,103 +63,72 @@ export default function FollowUpsPage() {
           Клиенты для повторного контакта
         </p>
 
-        <div className="flex gap-3 mt-6 mb-8">
+        <div className="space-y-4 mt-8">
 
-          <button
-            onClick={() =>
-              setFilter("all")
-            }
-            className="bg-gray-200 px-4 py-2 rounded-xl"
-          >
-            Все
-          </button>
+          {clients.map((client) => (
+            <div
+              key={client.id}
+              className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm"
+            >
+              <div className="flex items-center justify-between">
 
-          <button
-            onClick={() =>
-              setFilter("сегодня")
-            }
-            className="bg-red-100 text-red-700 px-4 py-2 rounded-xl"
-          >
-            Сегодня
-          </button>
+                <div>
 
-          <button
-            onClick={() =>
-              setFilter("14")
-            }
-            className="bg-yellow-100 text-yellow-700 px-4 py-2 rounded-xl"
-          >
-            Через 14 дней
-          </button>
+                  <div className="flex items-center gap-3">
 
-        </div>
-
-        <div className="space-y-4">
-
-          {filteredClients.map(
-            (client) => (
-              <div
-                key={client.id}
-                className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-
-                  <div>
-
-                    <div className="flex items-center gap-3">
-
-                      <h3 className="font-semibold text-xl">
-                        {client.name}
-                      </h3>
-
-                      <span className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-xl text-sm">
-                        {client.next_follow_up ||
-                          "Без даты"}
-                      </span>
-
-                    </div>
-
-                    <p className="text-gray-500 mt-2">
-                      Последний заказ:{" "}
-                      {client.last_order ||
-                        "-"}
-                    </p>
-
-                    <p className="mt-3 text-sm text-gray-600">
-                      Здравствуйте,
-                      {" "}
+                    <h3 className="font-semibold text-xl">
                       {client.name}
-                      ! 👋 Спасибо,
-                      что выбираете нас.
-                    </p>
+                    </h3>
+
+                    <span className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-xl text-sm">
+                      {client.next_follow_up ||
+                        "Без даты"}
+                    </span>
 
                   </div>
 
-                  <a
-                    href={`https://wa.me/${client.phone}?text=Здравствуйте, ${client.name}! Спасибо, что выбираете нас.`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-[#25D366] text-white px-5 py-3 rounded-2xl hover:opacity-90"
-                  >
-                    WhatsApp
-                  </a>
+                  <p className="text-gray-500 mt-2">
+                    Последний заказ:{" "}
+                    {client.last_order ||
+                      "-"}
+                  </p>
+
+                  <p className="mt-3 text-sm text-gray-600 whitespace-pre-line">
+                    {getWhatsappTemplate(
+                      businessType,
+                      client.name
+                    )}
+                  </p>
 
                 </div>
-              </div>
-            )
-          )}
 
-          {filteredClients.length ===
-            0 && (
+                <a
+                  href={`https://wa.me/${client.phone}?text=${encodeURIComponent(
+                    getWhatsappTemplate(
+                      businessType,
+                      client.name
+                    )
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-[#25D366] text-white px-5 py-3 rounded-2xl hover:opacity-90"
+                >
+                  WhatsApp
+                </a>
+
+              </div>
+            </div>
+          ))}
+
+          {clients.length === 0 && (
             <div className="bg-white rounded-3xl p-8 text-center text-gray-400">
-              Нет клиентов
+              Нет клиентов для повторного контакта
             </div>
           )}
 
         </div>
 
       </div>
-
     </main>
   );
 }

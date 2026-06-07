@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
+import ClientContactHistory from "./ClientContactHistory";
 import EditClientButton from "./EditClientButton";
 import AddTaskButton from "./AddTaskButton";
 import ClientNotes from "./ClientNotes";
@@ -120,19 +120,9 @@ export default function ClientProfile({
 
       </div>
 
-      <div className="mt-8 bg-white rounded-3xl p-8 border border-gray-100">
-        <h2 className="text-2xl font-bold mb-6">
-          📋 История клиента
-        </h2>
-
-        <div className="text-gray-500">
-          История будет
-          автоматически
-          перенесена на
-          Supabase на
-          следующем этапе
-        </div>
-      </div>
+      <ClientContactHistory
+  clientId={client.id}
+/>
 
       <ClientOrders
         clientId={client.id}

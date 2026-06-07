@@ -78,7 +78,12 @@ export default function Sidebar() {
           >
             ✅ Задачи
           </Link>
-
+<Link
+  href="/analytics"
+  className="block px-4 py-3 rounded-2xl hover:bg-[#EAF7F0]"
+>
+  📊 Аналитика
+</Link>
           <Link
             href="/settings"
             className="block px-4 py-3 rounded-2xl hover:bg-[#EAF7F0]"
