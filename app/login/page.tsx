@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -46,9 +47,13 @@ export default function LoginPage() {
 
       <div className="bg-white p-10 rounded-3xl shadow-sm w-[400px]">
 
-        <h1 className="text-3xl font-bold mb-6">
+        <h1 className="text-3xl font-bold mb-2">
           Вход
         </h1>
+
+        <p className="text-gray-500 mb-6">
+          Войдите в ReClient CRM
+        </p>
 
         <input
           type="email"
@@ -79,6 +84,19 @@ export default function LoginPage() {
             ? "Вход..."
             : "Войти"}
         </button>
+
+        <div className="mt-6 text-center">
+          <p className="text-gray-500">
+            Нет аккаунта?
+          </p>
+
+          <Link
+            href="/register"
+            className="text-[#8FD3B6] font-medium hover:underline"
+          >
+            Зарегистрироваться
+          </Link>
+        </div>
 
       </div>
 
