@@ -17,13 +17,9 @@ export default function AddTaskButton({
         client_name: clientName,
       });
 
-      alert("Задача создана");
+      // без alert
     } catch (error) {
       console.error(error);
-
-      alert(
-        "Ошибка при создании задачи"
-      );
     }
   };
 

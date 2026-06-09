@@ -64,33 +64,23 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSave =
-    async () => {
-      try {
-        setSaving(true);
+ const handleSave = async () => {
+  try {
+    setSaving(true);
 
-        await saveProfile({
-          full_name: fullName,
-          company_name:
-            companyName,
-          phone,
-          business_type:
-            businessType,
-        });
+    await saveProfile({
+      full_name: fullName,
+      company_name: companyName,
+      phone,
+      business_type: businessType,
+    });
 
-        alert(
-          "Профиль сохранен"
-        );
-      } catch (error) {
-        console.error(error);
-
-        alert(
-          "Ошибка сохранения"
-        );
-      } finally {
-        setSaving(false);
-      }
-    };
+  } catch (error) {
+    console.error(error);
+  } finally {
+    setSaving(false);
+  }
+};
 
   if (loading) {
     return (
